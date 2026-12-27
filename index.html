@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAPPY NEW YEAR 2027 年賀状アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif;
+            background-color: #fffaf0;
+            background-image: radial-gradient(#f5d0c5 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow-x: hidden;
+        }
+
+        /* 吹き出しの尻尾 */
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 14px 12px 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+            filter: drop-shadow(0 3px 0 #f87171);
+        }
+
+        /* キャラクターのお辞儀アニメーション */
+        @keyframes bow {
+            0% { transform: translate(200px, 148px) scaleY(1); }
+            35% { transform: translate(200px, 160px) scaleY(0.92); }
+            65% { transform: translate(200px, 160px) scaleY(0.92); }
+            100% { transform: translate(200px, 148px) scaleY(1); }
+        }
+        .animate-bow {
+            transform: translate(200px, 148px);
+            animation: bow 1.6s ease-in-out 0.2s 1;
+        }
+
+        /* お辞儀後に吹き出しをフワッと表示 */
+        @keyframes bubbleAppear {
+            0% { opacity: 0; transform: translateY(12px) scale(0.85); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-bubble-in {
+            opacity: 0;
+            animation: bubbleAppear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 1.7s forwards;
+        }
+
+        /* ふわふわアニメーション */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* キャラをタップした時のリアクション（ぴょんっと弾む） */
+        @keyframes avatarTapPop {
+            0% { transform: translate(200px, 148px) scale(1); }
+            30% { transform: translate(200px, 134px) scale(1.06, 0.95); }
+            60% { transform: translate(200px, 144px) scale(0.97, 1.04); }
+            100% { transform: translate(200px, 148px) scale(1); }
+        }
+        .animate-tap-pop {
+            transform: translate(200px, 148px);
+            animation: avatarTapPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* おみくじ 大吉のキラキラ・後光アニメーション */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .sunburst {
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 215, 0, 0.35) 0deg 15deg,
+                rgba(255, 100, 100, 0.1) 15deg 30deg
+            );
+            animation: spin-slow 12s linear infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 紙吹雪 */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -20px;
+            z-index: 60;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+            }
+        }
+
+        /* サイコロの回転 */
+        @keyframes diceRoll {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(90deg) scale(1.2); }
+            50% { transform: rotate(180deg) scale(1); }
+            75% { transform: rotate(270deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        .dice-rolling {
+            animation: diceRoll 0.4s linear infinite;
+        }
+
+        /* ボタンの立体感 */
+        .btn-3d {
+            transition: all 0.1s;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 text-gray-800">
+
+    <!-- メインコンテナ -->
+    <div id="app-container" class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-4 border-red-400 overflow-hidden relative">
+        
+        <!-- お正月BGM ON/OFFボタン（全画面共通・右上） -->
+        <button id="bgm-toggle-btn" onclick="toggleBGM()" class="absolute top-3 right-3 z-40 bg-amber-200 hover:bg-amber-100 border-2 border-amber-600 text-amber-900 font-bold text-xs px-3 py-1.5 rounded-full shadow-md flex items-center gap-1 cursor-pointer transition-all">
+            <span id="bgm-icon">🎵</span>
+            <span id="bgm-text">BGM ON</span>
+        </button>
+
+        <!-- 説明書ボタン（全画面共通・左上） -->
+        <button id="manual-btn" onclick="openManual()" class="absolute top-3 left-3 z-40 bg-white/95 hover:bg-sky-50 border-2 border-sky-400 text-sky-900 font-bold text-xs px-3 py-1.5 rounded-full shadow-md flex items-center gap-1 cursor-pointer transition-all">
+            <span>📖</span>
+            <span>説明書</span>
+        </button>
+
+        <!-- ============================= -->
+        <!-- 1. 年賀状メイン画面 -->
+        <!-- ============================= -->
+        <div id="card-view" class="flex flex-col items-center p-4 sm:p-6 pt-14 sm:pt-14 transition-colors duration-500">
+            <!-- タイトルエリア（ランダムテーマで変化） -->
+            <div class="text-center mb-3">
+                <h1 id="card-title" class="text-3xl sm:text-4xl font-black tracking-wider text-[#f47269] drop-shadow-sm">
+                    HAPPY NEW YEAR
+                </h1>
+                <div id="card-subtitle" class="text-4xl sm:text-5xl font-black leading-none mt-1 text-[#f47269]">
+                    2027
+                </div>
+            </div>
+
+            <!-- 吹き出し（お辞儀のあと表示） -->
+            <div class="animate-bubble-in relative bg-white border-2 border-red-400 rounded-2xl px-4 py-2.5 mb-2 shadow-md speech-bubble max-w-[92%] text-center z-20">
+                <p id="card-message" class="text-xs sm:text-sm font-bold text-gray-800 leading-relaxed">
+                    あけましておめでとうございます！<br>本年もよろしくお願いいたします。
+                </p>
+            </div>
+
+            <!-- イラストエリア（後光＋ランダム背景＋羽織袴キャラクター） -->
+            <div id="card-illust-box" class="relative w-full aspect-[4/3.1] rounded-3xl border-4 border-amber-200 overflow-hidden shadow-inner mb-4 flex items-center justify-center">
+                <!-- 派手な回転後光 -->
+                <div class="absolute inset-[-60%] sunburst pointer-events-none opacity-60"></div>
+
+                <!-- メインSVG -->
+                <svg viewBox="0 0 400 310" class="relative z-10 w-full h-full">
+                    <!-- ランダムテーマ背景レイヤー -->
+                    <g id="random-bg-layer"></g>
+
+                    <!-- 羽織袴のキャラクター（お辞儀＆タップリアクション付き） -->
+                    <g id="avatar-group" class="animate-bow cursor-pointer" onclick="tapAvatar()">
+                        <!-- 羽織袴の体 -->
+                        <g transform="translate(0, 56)">
+                            <!-- 肩・袖 -->
+                            <path d="M -52 10 Q -58 55 -55 110 L 55 110 Q 58 55 52 10 Q 25 -8 0 -8 Q -25 -8 -52 10 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+                            <!-- 内側の着物（白襟） -->
+                            <path d="M -18 -5 L 0 40 L 18 -5 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <!-- 羽織紐（金） -->
+                            <path d="M -14 28 Q 0 38 14 28" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="0" cy="35" r="4" fill="#fbbf24"/>
+                            <!-- 家紋（丸に星） -->
+                            <circle cx="-28" cy="30" r="7" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <circle cx="28" cy="30" r="7" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+                            <!-- 袴の帯・縞 -->
+                            <rect x="-42" y="65" width="84" height="50" fill="#334155"/>
+                            <line x1="-22" y1="65" x2="-22" y2="115" stroke="#64748b" stroke-width="2"/>
+                            <line x1="0" y1="65" x2="0" y2="115" stroke="#64748b" stroke-width="2"/>
+                            <line x1="22" y1="65" x2="22" y2="115" stroke="#64748b" stroke-width="2"/>
+                        </g>
+
+                        <!-- 首 -->
+                        <rect x="-13" y="34" width="26" height="26" rx="8" fill="#fcd3b5"/>
+
+                        <!-- 顔（若々しく爽やかな笑顔のアニメ風イラスト） -->
+                        <g transform="translate(0, 0)">
+                            <!-- 耳 -->
+                            <ellipse cx="-44" cy="4" rx="8" ry="12" fill="#fcd3b5" stroke="#8d5524" stroke-width="1.8"/>
+                            <ellipse cx="44" cy="4" rx="8" ry="12" fill="#fcd3b5" stroke="#8d5524" stroke-width="1.8"/>
+                            <!-- 輪郭 -->
+                            <path d="M -42 -12 C -44 28, -28 48, 0 49 C 28 48, 44 28, 42 -12 C 42 -42, -42 -42, -42 -12 Z" fill="#fde0c8" stroke="#8d5524" stroke-width="2"/>
+                            <!-- 髪（短めのダークブラウン・ギザギザ前髪） -->
+                            <path d="M -45 -6 C -52 -36, -34 -56, 0 -58 C 34 -56, 52 -36, 45 -6 L 40 -14 L 32 -6 L 26 -20 L 16 -8 L 8 -22 L 0 -9 L -10 -22 L -18 -8 L -28 -18 L -34 -7 L -42 -14 Z" fill="#3e2c23" stroke="#261a14" stroke-width="2" stroke-linejoin="round"/>
+                            <!-- 眉 -->
+                            <path id="avatar-brows-left" d="M -29 -14 Q -18 -20 -8 -15" fill="none" stroke="#2d1e17" stroke-width="3.2" stroke-linecap="round"/>
+                            <path id="avatar-brows-right" d="M 8 -15 Q 18 -20 29 -14" fill="none" stroke="#2d1e17" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- 目（表情レイヤー：デフォルトは爽やか笑顔） -->
+                            <g id="avatar-eyes">
+                                <ellipse cx="-18" cy="-3" rx="9" ry="7" fill="#ffffff" stroke="#2d1e17" stroke-width="1.5"/>
+                                <circle cx="-18" cy="-3" r="5" fill="#3b2618"/>
+                                <circle cx="-20" cy="-5" r="2" fill="#ffffff"/>
+                                <ellipse cx="18" cy="-3" rx="9" ry="7" fill="#ffffff" stroke="#2d1e17" stroke-width="1.5"/>
+                                <circle cx="18" cy="-3" r="5" fill="#3b2618"/>
+                                <circle cx="16" cy="-5" r="2" fill="#ffffff"/>
+                            </g>
+                            <!-- ほんのり赤いほっぺ -->
+                            <ellipse id="avatar-blush-left" cx="-29" cy="10" rx="7" ry="4" fill="#fca5a5" opacity="0.55"/>
+                            <ellipse id="avatar-blush-right" cx="29" cy="10" rx="7" ry="4" fill="#fca5a5" opacity="0.55"/>
+                            <!-- 鼻 -->
+                            <path d="M -2 6 Q 0 15 -4 17 Q 0 19 4 17" fill="none" stroke="#c68642" stroke-width="2" stroke-linecap="round"/>
+                            <!-- 口（表情レイヤー：デフォルトは満面の笑顔） -->
+                            <g id="avatar-mouth">
+                                <path d="M -18 24 Q 0 40 18 24 Z" fill="#9f1239" stroke="#5b2128" stroke-width="1.5" stroke-linejoin="round"/>
+                                <path d="M -14 25 Q 0 28 14 25" fill="#ffffff" stroke="none"/>
+                                <ellipse cx="0" cy="31" rx="8" ry="3.5" fill="#fb7185"/>
+                            </g>
+                        </g>
+                    </g>
+
+                    <!-- キラキラ演出 -->
+                    <g fill="#fbbf24" class="animate-float">
+                        <text x="35" y="45" font-size="18">✨</text>
+                        <text x="345" y="50" font-size="16">✨</text>
+                        <text x="30" y="280" font-size="16">🌸</text>
+                        <text x="348" y="285" font-size="18">🌸</text>
+                    </g>
+                </svg>
+
+                <!-- 顔タップの案内バッジ -->
+                <div onclick="tapAvatar()" class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-white/90 border-2 border-amber-400 text-amber-900 text-xs font-black px-3 py-1 rounded-full shadow-md animate-bounce cursor-pointer whitespace-nowrap">
+                    👆 顔をタップしてみて！
+                </div>
+            </div>
+
+            <!-- アクションボタン（おみくじ・スゴロク） -->
+            <div class="grid grid-cols-2 gap-3 w-full">
+                <!-- おみくじボタン -->
+                <button onclick="drawOmikuji()" class="btn-3d flex flex-col items-center justify-center bg-gradient-to-b from-red-500 to-red-600 hover:from-red-400 hover:to-red-500 text-white font-bold py-3.5 px-3 rounded-2xl shadow-[0_5px_0_#991b1b] border-2 border-red-300 cursor-pointer">
+                    <span class="text-2xl mb-1">🔮</span>
+                    <span class="text-base sm:text-lg tracking-wider">おみくじを引く</span>
+                </button>
+
+                <!-- スゴロクボタン -->
+                <button onclick="openSugoroku()" class="btn-3d flex flex-col items-center justify-center bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-amber-950 font-bold py-3.5 px-3 rounded-2xl shadow-[0_5px_0_#b45309] border-2 border-amber-200 cursor-pointer">
+                    <span class="text-2xl mb-1">🎲</span>
+                    <span class="text-base sm:text-lg tracking-wider">スゴロクで遊ぶ</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ============================= -->
+        <!-- 2. お正月スゴロク画面（リンク先：添付画像ベース「おせちすごろく」） -->
+        <!-- ============================= -->
+        <div id="sugoroku-view" class="hidden flex-col p-3 sm:p-4 pt-14 bg-[#f3e3b8] min-h-[580px] relative">
+            <!-- ヘッダー -->
+            <div class="flex items-center justify-between mb-2">
+                <button onclick="closeSugoroku()" class="bg-white border-2 border-[#7a5a2b] text-[#5c431f] font-bold px-3 py-1 rounded-xl text-xs shadow-sm hover:bg-amber-50 cursor-pointer">
+                    ← 年賀状に戻る
+                </button>
+                <div class="bg-[#8b6a38] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                    2027.1.1 デラックス版
+                </div>
+            </div>
+
+            <!-- 賀春タイトルバナー（画像デザイン） -->
+            <div class="bg-[#7a5a2b] text-white rounded-2xl px-4 py-2 mb-2 flex items-center justify-between shadow-md">
+                <div class="text-3xl font-black tracking-[0.25em] pl-2">賀春</div>
+                <div class="text-right text-[10px] leading-tight font-bold text-[#fde68a]">
+                    おせちすごろく<br>
+                    豪華おせちを食べて<br>ゴールをめざそう！
+                </div>
+            </div>
+
+            <!-- スゴロク盤面（画像と同じルート配置） -->
+            <div id="sugoroku-board-wrapper" class="relative w-full aspect-[3/3.35] bg-[#f7ebd0] rounded-2xl border-2 border-[#c2a15f] p-1 shadow-inner overflow-hidden mb-3">
+                <!-- 接続線SVG -->
+                <svg viewBox="0 0 360 400" class="absolute inset-0 w-full h-full pointer-events-none">
+                    <!-- スタートから時計回り〜渦巻きルート -->
+                    <polyline points="300,52 300,115 300,180 300,245 300,340 230,340 165,340 62,340 62,245 62,155 62,70 140,70 218,70 218,160 218,245 165,280 115,250 135,165" 
+                              fill="none" stroke="#6b4e23" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+                </svg>
+                <!-- マス目はJSで絶対配置 -->
+                <div id="sugoroku-nodes" class="absolute inset-0"></div>
+            </div>
+
+            <!-- イベントメッセージ表示 -->
+            <div id="sugoroku-message" class="bg-white border-2 border-[#8b6a38] rounded-xl p-2.5 text-center mb-3 min-h-[56px] flex items-center justify-center shadow-sm">
+                <p class="text-xs sm:text-sm font-bold text-gray-800">
+                    サイコロを振って「お茶漬けゴール！」を目指そう！
+                </p>
+            </div>
+
+            <!-- コントロール（サイコロ） -->
+            <div class="flex items-center justify-center gap-3 mt-auto">
+                <div id="dice-display" class="w-14 h-14 bg-white border-4 border-[#7a5a2b] rounded-2xl flex items-center justify-center text-3xl font-black text-[#7a5a2b] shadow-md p-1.5">
+                    <!-- JSでサイコロSVGを表示 -->
+                </div>
+                <button id="roll-btn"
+                        onclick="rollDice()"
+                        onpointerdown="setRollBtnPressed(true)"
+                        onpointerup="setRollBtnPressed(false)"
+                        onpointerleave="setRollBtnPressed(false)"
+                        onpointercancel="setRollBtnPressed(false)"
+                        class="btn-3d bg-gradient-to-b from-red-500 to-red-600 text-white font-black py-3 px-6 rounded-2xl shadow-[0_4px_0_#991b1b] text-base cursor-pointer select-none">
+                    サイコロを振る！
+                </button>
+                <button id="reset-btn" onclick="resetSugoroku()" class="hidden btn-3d bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-black py-3 px-6 rounded-2xl shadow-[0_4px_0_#065f46] text-base cursor-pointer">
+                    もう一度遊ぶ
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================= -->
+    <!-- スゴロク ゴール派手お祝いモーダル -->
+    <!-- ============================= -->
+    <div id="goal-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="relative w-full max-w-sm bg-gradient-to-b from-yellow-50 via-amber-100 to-orange-100 rounded-3xl p-6 text-center shadow-[0_0_60px_rgba(251,191,36,0.95)] border-4 border-yellow-400 overflow-hidden animate-pop-in">
+            <!-- 後光アニメーション -->
+            <div class="absolute inset-[-50%] sunburst pointer-events-none"></div>
+            <div class="relative z-10">
+                <div class="inline-block bg-gradient-to-r from-red-600 to-amber-500 text-white font-black text-xs px-4 py-1 rounded-full mb-2 shadow">
+                    🎊 祝・豪華おせち完全制覇！ 🎊
+                </div>
+                <div class="text-5xl font-black my-2 text-transparent bg-clip-text bg-gradient-to-b from-red-600 via-orange-500 to-yellow-500 drop-shadow-md">
+                    ゴール！
+                </div>
+                <div class="text-5xl my-2 animate-bounce">🍵✨</div>
+                <!-- 集めた食材で作った完成料理エリア -->
+                <div class="bg-white/90 rounded-2xl p-3 my-3 border-2 border-amber-300 shadow-inner text-left">
+                    <div id="dish-title" class="text-sm font-black text-red-600 text-center mb-1.5">
+                        完成！特製・極上お茶漬け
+                    </div>
+                    <div id="collected-list" class="flex flex-wrap justify-center gap-1.5 mb-2">
+                        <!-- 集めた食材がここに入ります -->
+                    </div>
+                    <p id="dish-comment" class="text-xs font-bold text-gray-700 text-center leading-relaxed">
+                        シメはお茶漬け キャビア添え！
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeGoalModal(true)" class="btn-3d bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-bold py-3 rounded-2xl shadow-[0_4px_0_#065f46] text-sm cursor-pointer">
+                        もう一度遊ぶ
+                    </button>
+                    <button onclick="closeGoalModal(false)" class="btn-3d bg-gradient-to-b from-red-500 to-red-600 text-white font-bold py-3 rounded-2xl shadow-[0_4px_0_#991b1b] text-sm cursor-pointer">
+                        年賀状へ戻る
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================= -->
+    <!-- おみくじ結果モーダル -->
+    <!-- ============================= -->
+    <div id="omikuji-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div id="omikuji-card" class="relative w-full max-w-sm max-h-[85vh] flex flex-col bg-white rounded-3xl p-5 text-center shadow-2xl border-4 border-red-400 overflow-hidden animate-pop-in">
+            <!-- 大吉のときだけ表示される後光 -->
+            <div id="omikuji-sunburst" class="hidden absolute inset-[-50%] sunburst pointer-events-none"></div>
+            
+            <div class="relative z-10 flex flex-col h-full overflow-hidden">
+                <!-- 上部固定エリア（結果・一言コメント） -->
+                <div class="flex-shrink-0">
+                    <div id="omikuji-badge" class="inline-block bg-red-100 text-red-600 font-bold text-xs px-3 py-1 rounded-full mb-1">
+                        2027年 運勢
+                    </div>
+                    <div id="omikuji-result" class="text-5xl font-black my-1 tracking-widest">
+                        大吉
+                    </div>
+                    <p id="omikuji-comment" class="text-xs sm:text-sm font-bold text-gray-700 bg-white/85 rounded-xl p-2.5 my-2 border border-amber-200 leading-relaxed">
+                        最高の1年になります！
+                    </p>
+                </div>
+
+                <!-- スクロール可能な詳細項目エリア（13項目） -->
+                <div id="omikuji-details" class="flex-1 overflow-y-auto text-left bg-white/90 rounded-2xl p-3 my-2 border border-amber-200 shadow-inner space-y-2">
+                    <!-- JSで13項目を自動生成 -->
+                </div>
+
+                <!-- 下部固定ボタン -->
+                <div class="flex-shrink-0 pt-2">
+                    <button onclick="closeOmikuji()" class="btn-3d w-full bg-gradient-to-b from-red-500 to-red-600 text-white font-bold py-2.5 rounded-2xl shadow-[0_4px_0_#991b1b] text-base cursor-pointer">
+                        とじる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================= -->
+    <!-- 説明書（仕様）モーダル -->
+    <!-- ============================= -->
+    <div id="manual-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="relative w-full max-w-sm max-h-[85vh] flex flex-col bg-white rounded-3xl p-5 text-left shadow-2xl border-4 border-sky-400 overflow-hidden animate-pop-in">
+            <div class="flex-shrink-0 text-center pb-2 border-b border-sky-100">
+                <div class="inline-block bg-sky-100 text-sky-700 font-bold text-xs px-3 py-0.5 rounded-full mb-1">
+                    2027年 年賀状アプリ
+                </div>
+                <h2 class="text-xl font-black text-gray-800">📖 説明書・仕様</h2>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-3 space-y-3 text-xs sm:text-sm text-gray-700 leading-relaxed">
+                <section class="bg-amber-50 rounded-xl p-3 border border-amber-200">
+                    <h3 class="font-black text-amber-900 mb-1">🎍 年賀状画面</h3>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>アプリを開くたびに<strong>7種類の未年デザイン</strong>からランダムで選ばれます。</li>
+                        <li>開いた直後に羽織袴のキャラクターが<strong>お辞儀</strong>をし、そのあと<strong>ランダムなお正月のセリフ</strong>が吹き出しに出ます。</li>
+                        <li><strong>顔をタップする</strong>と、にっこり・ウインク・キラキラ・びっくり・おすましの<strong>5種類の表情とセリフ</strong>でリアクションします！</li>
+                        <li>背景は回転する後光やキラキラ・花吹雪の華やかな演出付きです。</li>
+                    </ul>
+                </section>
+
+                <section class="bg-red-50 rounded-xl p-3 border border-red-200">
+                    <h3 class="font-black text-red-900 mb-1">🔮 おみくじ機能</h3>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>確率：<strong>大吉 80% ／ 中吉 10% ／ 吉 5% ／ 凶 5%</strong></li>
+                        <li>大吉が出ると後光・紙吹雪・ファンファーレの派手な演出になります。</li>
+                        <li><strong>全14項目</strong>（願望・恋愛・待ち人・失せ物・縁談・旅行・商売・相場・学問・健康・争い事・転居・出産・方位）が運勢に応じてランダム表示され、下にスクロールして読めます。</li>
+                    </ul>
+                </section>
+
+                <section class="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
+                    <h3 class="font-black text-emerald-900 mb-1">🎲 賀春 おせちすごろく</h3>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>サイコロ（SVGイラスト・1〜4の目）を振ると、コマが<strong>1マスずつピョンピョン</strong>進みます。</li>
+                        <li>止まったマスの<strong>豪華食材やドリンク</strong>を自動で集めます。</li>
+                        <li>ゴールすると後光・紙吹雪・ファンファーレとともに、集めた食材を使った<strong>「特製お茶漬け」</strong>が完成して表示されます。</li>
+                    </ul>
+                </section>
+
+                <section class="bg-sky-50 rounded-xl p-3 border border-sky-200">
+                    <h3 class="font-black text-sky-900 mb-1">🎵 BGM・効果音</h3>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>お正月らしい和風メロディは<strong>デフォルトでON</strong>になっています（年賀状・スゴロク画面共通）。</li>
+                        <li>※スマホやブラウザの仕様により自動で音が出ない場合は、画面を一度タップすると再生が始まります。</li>
+                        <li>画面右上の<strong>「BGM ON / OFF」</strong>ボタンでいつでも切り替えできます。</li>
+                    </ul>
+                </section>
+            </div>
+
+            <div class="flex-shrink-0 pt-2">
+                <button onclick="closeManual()" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-sky-600 text-white font-bold py-2.5 rounded-2xl shadow-[0_4px_0_#0369a1] text-base cursor-pointer">
+                    とじる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- クレジット表記（画面右下） -->
+    <div class="fixed bottom-2 right-3 z-30 text-[10px] sm:text-xs font-bold tracking-wider text-gray-600/80 bg-white/70 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border border-gray-200/80 pointer-events-none select-none">
+        Crafted by Yasuhiro Suzuki × Gemini
+    </div>
+
+    <script>
+        // =============================
+        // アプリを開くたびに7種類の添付画像テーマからランダム選択
+        // =============================
+        const cardThemes = [
+            {
+                name: '初日の出と富士山ひつじ',
+                cardBg: '#ffffff',
+                title: 'HAPPY NEW YEAR',
+                titleColor: '#f47269',
+                subtitle: '2027',
+                subtitleColor: '#f47269',
+                message: '旧年中は大変お世話になりました。<br>本年もよろしくお願いいたします。',
+                illustBg: 'linear-gradient(to bottom, rgba(255,251,235,0.6), #ffffff)',
+                borderColor: '#fde68a',
+                svgBg: `
+                    <circle cx="200" cy="155" r="88" fill="#f47269" />
+                    <g fill="#fcee8a">
+                        <rect x="20" y="160" width="95" height="22" rx="11" />
+                        <rect x="45" y="180" width="85" height="22" rx="11" />
+                    </g>
+                    <path d="M 45 305 Q 130 230 165 140 L 235 140 Q 270 230 355 305 Z" fill="#64a9c8" />
+                    <path d="M 165 140 Q 150 175 135 200 Q 155 190 170 205 Q 185 188 200 206 Q 215 188 230 205 Q 245 190 265 200 Q 250 175 235 140 Z" fill="#ffffff" />
+                    <g fill="#fcee8a">
+                        <rect x="235" y="230" width="130" height="22" rx="11" />
+                        <rect x="260" y="250" width="115" height="22" rx="11" />
+                    </g>
+                    <g transform="translate(88, 130) scale(0.68)">
+                        <circle cx="0" cy="15" r="38" fill="#ffffff" stroke="#e5dcc5" stroke-width="2"/>
+                        <circle cx="-25" cy="0" r="18" fill="#ffffff"/><circle cx="25" cy="0" r="18" fill="#ffffff"/>
+                        <path d="M -28 -18 C -48 -30, -55 -5, -40 5" fill="none" stroke="#f0cc42" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M 28 -18 C 48 -30, 55 -5, 40 5" fill="none" stroke="#f0cc42" stroke-width="10" stroke-linecap="round"/>
+                        <ellipse cx="0" cy="-2" rx="28" ry="23" fill="#ffeed6"/>
+                        <circle cx="-12" cy="-5" r="4.5" fill="#4a3022"/><circle cx="12" cy="-5" r="4.5" fill="#4a3022"/>
+                        <ellipse cx="-19" cy="4" rx="5.5" ry="3.5" fill="#fca5a5" opacity="0.8"/><ellipse cx="19" cy="4" rx="5.5" ry="3.5" fill="#fca5a5" opacity="0.8"/>
+                        <path d="M -7 9 Q -3 13 0 8 Q 3 13 7 9" fill="none" stroke="#4a3022" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>`
+            },
+            {
+                name: 'ミント背景・和風ひつじと梅',
+                cardBg: '#f0fdf4',
+                title: '謹んで新年の',
+                titleColor: '#1f2937',
+                subtitle: 'お慶びを申し上げます',
+                subtitleColor: '#0f766e',
+                message: '令和九年<br>今年もよろしくお願いいたします。',
+                illustBg: 'linear-gradient(to bottom, #86efac 0%, #d1fae5 55%, #ffffff 100%)',
+                borderColor: '#6ee7b7',
+                svgBg: `
+                    <g fill="#ffffff" opacity="0.6">
+                        <rect x="180" y="30" width="180" height="24" rx="12" />
+                        <rect x="10" y="90" width="120" height="22" rx="11" />
+                    </g>
+                    <circle cx="90" cy="215" r="24" fill="#ef4444" />
+                    <path d="M 60 320 L 115 160 L 165 160 L 220 320 Z" fill="#0d9488" />
+                    <path d="M 115 160 L 165 160 L 175 190 Q 140 175 105 190 Z" fill="#ffffff" />
+                    <g transform="translate(80, 65)">
+                        <path d="M -80 15 Q -20 0 40 -10" stroke="#111827" stroke-width="7" fill="none" stroke-linecap="round"/>
+                        <circle cx="-10" cy="0" r="14" fill="#ffffff" stroke="#111827" stroke-width="2.5"/>
+                        <circle cx="-10" cy="0" r="4" fill="#ec4899"/>
+                        <circle cx="30" cy="-12" r="12" fill="#ffffff" stroke="#111827" stroke-width="2.5"/>
+                        <circle cx="30" cy="-12" r="3.5" fill="#ec4899"/>
+                    </g>
+                    <ellipse cx="320" cy="80" rx="22" ry="26" fill="#ef4444" />
+                    <text x="320" y="77" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">令和</text>
+                    <text x="320" y="92" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">九年</text>
+                    <g transform="translate(105, 118) scale(0.65)">
+                        <circle cx="0" cy="0" r="32" fill="#fef3c7" stroke="#111827" stroke-width="3"/>
+                        <path d="M -18 -5 Q -25 15 -5 10" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+                        <circle cx="10" cy="-5" r="4" fill="#111827"/>
+                    </g>`
+            },
+            {
+                name: '水彩・賀正ひつじ',
+                cardBg: '#ffffff',
+                title: '賀正',
+                titleColor: '#e11d48',
+                subtitle: '令和九年 元旦',
+                subtitleColor: '#4b5563',
+                message: '今年もよろしく<br>お願いいたします。',
+                illustBg: '#fffdf9',
+                borderColor: '#fecdd3',
+                svgBg: `
+                    <g fill="#f472b6" opacity="0.28">
+                        <circle cx="65" cy="60" r="24" /><circle cx="330" cy="240" r="30" />
+                        <circle cx="50" cy="240" r="18" /><circle cx="340" cy="65" r="20" />
+                    </g>
+                    <g transform="translate(95, 150)">
+                        <circle cx="0" cy="-42" r="26" fill="#fb923c" opacity="0.75"/>
+                        <path d="M -12 -45 A 16 16 0 1 1 8 -28" fill="none" stroke="#374151" stroke-width="6" stroke-linecap="round"/>
+                        <circle cx="52" cy="0" r="28" fill="#fbbf24" opacity="0.65"/>
+                        <path d="M 38 -5 A 16 16 0 1 1 60 12" fill="none" stroke="#374151" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M -35 0 Q -20 35 15 20" fill="none" stroke="#374151" stroke-width="6" stroke-linecap="round"/>
+                        <circle cx="-18" cy="14" r="9" fill="#fca5a5" opacity="0.7"/>
+                    </g>
+                    <g transform="translate(310, 80)">
+                        <ellipse cx="0" cy="0" rx="22" ry="38" fill="#f43f5e"/>
+                        <text x="0" y="-8" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">賀</text>
+                        <text x="0" y="18" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">正</text>
+                    </g>`
+            }
+        ];
+
+        // キャラクターをタップした時の表情＆リアクション切り替え
+        const avatarReactions = [
+            {
+                name: 'にっこり',
+                msg: 'えへへ、今年もよろしくね！😊',
+                eyes: `
+                    <path d="M -26 -2 Q -18 -11 -10 -2" fill="none" stroke="#2d1e17" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M 10 -2 Q 18 -11 26 -2" fill="none" stroke="#2d1e17" stroke-width="3.2" stroke-linecap="round"/>
+                `,
+                mouth: `
+                    <path d="M -18 24 Q 0 40 18 24 Z" fill="#9f1239" stroke="#5b2128" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M -14 25 Q 0 28 14 25" fill="#ffffff"/>
+                    <ellipse cx="0" cy="31" rx="8" ry="3.5" fill="#fb7185"/>
+                `,
+                blush: '0.8'
+            },
+            {
+                name: 'ウインク',
+                msg: '大吉が出るように応援してるよ😉✨',
+                eyes: `
+                    <path d="M -26 -2 Q -18 -9 -10 -2" fill="none" stroke="#2d1e17" stroke-width="3.2" stroke-linecap="round"/>
+                    <ellipse cx="18" cy="-3" rx="9" ry="7" fill="#ffffff" stroke="#2d1e17" stroke-width="1.5"/>
+                    <circle cx="18" cy="-3" r="5" fill="#3b2618"/>
+                    <circle cx="16" cy="-5" r="2" fill="#ffffff"/>
+                `,
+                mouth: `
+                    <path d="M -14 25 Q 2 35 16 23" fill="none" stroke="#5b2128" stroke-width="3" stroke-linecap="round"/>
+                `,
+                blush: '0.65'
+            },
+            {
+                name: 'キラキラ',
+                msg: 'わーい！2027年もワクワクがいっぱい！✨',
+                eyes: `
+                    <text x="-27" y="4" font-size="18">⭐</text>
+                    <text x="9" y="4" font-size="18">⭐</text>
+                `,
+                mouth: `
+                    <ellipse cx="0" cy="29" rx="10" ry="8" fill="#fb7185" stroke="#5b2128" stroke-width="2"/>
+                `,
+                blush: '0.9'
+            },
+            {
+                name: 'びっくり',
+                msg: 'おっと！くすぐったいよ〜！😲',
+                eyes: `
+                    <ellipse cx="-18" cy="-3" rx="10" ry="9" fill="#ffffff" stroke="#2d1e17" stroke-width="1.8"/>
+                    <circle cx="-18" cy="-3" r="3.5" fill="#2d1e17"/>
+                    <ellipse cx="18" cy="-3" rx="10" ry="9" fill="#ffffff" stroke="#2d1e17" stroke-width="1.8"/>
+                    <circle cx="18" cy="-3" r="3.5" fill="#2d1e17"/>
+                `,
+                mouth: `
+                    <ellipse cx="0" cy="29" rx="7" ry="9" fill="#9f1239" stroke="#5b2128" stroke-width="2"/>
+                `,
+                blush: '0.45'
+            },
+            {
+                name: 'おすまし',
+                msg: 'おせちすごろく、全部集めてみてね！🎍',
+                eyes: `
+                    <ellipse cx="-18" cy="-3" rx="9" ry="7" fill="#ffffff" stroke="#2d1e17" stroke-width="1.5"/>
+                    <circle cx="-18" cy="-3" r="5" fill="#3b2618"/>
+                    <circle cx="-20" cy="-5" r="2" fill="#ffffff"/>
+                    <ellipse cx="18" cy="-3" rx="9" ry="7" fill="#ffffff" stroke="#2d1e17" stroke-width="1.5"/>
+                    <circle cx="18" cy="-3" r="5" fill="#3b2618"/>
+                    <circle cx="16" cy="-5" r="2" fill="#ffffff"/>
+                `,
+                mouth: `
+                    <path d="M -12 26 Q 0 33 12 26" fill="none" stroke="#5b2128" stroke-width="3" stroke-linecap="round"/>
+                `,
+                blush: '0.55'
+            }
+        ];
+
+        let lastReactionIndex = -1;
+        function tapAvatar() {
+            const group = document.getElementById('avatar-group');
+            const eyesEl = document.getElementById('avatar-eyes');
+            const mouthEl = document.getElementById('avatar-mouth');
+            const blushL = document.getElementById('avatar-blush-left');
+            const blushR = document.getElementById('avatar-blush-right');
+            const msgEl = document.getElementById('card-message');
+
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * avatarReactions.length);
+            } while (idx === lastReactionIndex && avatarReactions.length > 1);
+            lastReactionIndex = idx;
+
+            const r = avatarReactions[idx];
+            if (eyesEl) eyesEl.innerHTML = r.eyes;
+            if (mouthEl) mouthEl.innerHTML = r.mouth;
+            if (blushL) blushL.setAttribute('opacity', r.blush);
+            if (blushR) blushR.setAttribute('opacity', r.blush);
+            if (msgEl) msgEl.innerHTML = r.msg;
+
+            // ぴょんっと弾むアニメーションを再再生
+            if (group) {
+                group.classList.remove('animate-bow', 'animate-tap-pop');
+                void group.offsetWidth;
+                group.classList.add('animate-tap-pop');
+            }
+            playSound('normal');
+        }
+
+        function applyRandomTheme() {
+            const theme = cardThemes[Math.floor(Math.random() * cardThemes.length)];
+            const cardView = document.getElementById('card-view');
+            const titleEl = document.getElementById('card-title');
+            const subtitleEl = document.getElementById('card-subtitle');
+            const messageEl = document.getElementById('card-message');
+            const illustBox = document.getElementById('card-illust-box');
+            const bgLayer = document.getElementById('random-bg-layer');
+
+            if (!cardView || !bgLayer) return;
+
+            // お正月らしいランダムなセリフ一覧
+            const newYearGreetings = [
+                'あけましておめでとうございます！<br>本年もよろしくお願いいたします。',
+                '旧年中は大変お世話になりました。<br>今年も笑顔あふれる一年にしましょう！',
+                '謹んで新年のご挨拶を申し上げます。<br>幸多き一年となりますように✨',
+                'ハッピーニューイヤー2027！<br>未年（ひつじどし）も元気にいきましょう！',
+                '初春のお慶びを申し上げます。<br>おみくじとスゴロクもぜひ遊んでね！',
+                '今年も健康第一・笑顔満開で！<br>素敵な一年になりますように🎍'
+            ];
+            const randomGreeting = newYearGreetings[Math.floor(Math.random() * newYearGreetings.length)];
+
+            cardView.style.backgroundColor = theme.cardBg;
+            titleEl.textContent = theme.title;
+            titleEl.style.color = theme.titleColor;
+            subtitleEl.textContent = theme.subtitle;
+            subtitleEl.style.color = theme.subtitleColor;
+            subtitleEl.className = theme.subtitle.length > 6
+                ? 'text-xl sm:text-2xl font-black leading-tight mt-1'
+                : 'text-4xl sm:text-5xl font-black leading-none mt-1';
+            if (messageEl) {
+                messageEl.innerHTML = randomGreeting;
+            }
+            illustBox.style.background = theme.illustBg;
+            illustBox.style.borderColor = theme.borderColor;
+            bgLayer.innerHTML = theme.svgBg;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyRandomTheme();
+            // BGMはデフォルトON（ブラウザの仕様上、即再生を試みつつ最初の操作でも確実に開始）
+            startBGM(true);
+            ['pointerdown', 'touchstart', 'click'].forEach(ev => {
+                document.addEventListener(ev, unlockBGMonFirstTouch, { once: true });
+            });
+        });
+
+        // 効果音再生関数（Tone.jsを使用）
+        function playSound(type) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+
+                if (type === 'daikichi') {
+                    // 大吉・ゴールの派手なファンファーレ
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.3);
+                } else if (type === 'kyou') {
+                    // 凶の少し切ない効果音
+                    synth.triggerAttackRelease('E4', '8n', now);
+                    synth.triggerAttackRelease('Eb4', '8n', now + 0.15);
+                    synth.triggerAttackRelease('D4', '4n', now + 0.3);
+                } else if (type === 'normal') {
+                    // 中吉・吉のシンプルな音
+                    synth.triggerAttackRelease('G4', '8n', now);
+                    synth.triggerAttackRelease('C5', '8n', now + 0.12);
+                } else if (type === 'dice') {
+                    // サイコロの音
+                    synth.triggerAttackRelease('A4', '32n', now);
+                    synth.triggerAttackRelease('D5', '32n', now + 0.08);
+                }
+            } catch (e) {
+                console.warn('効果音の再生をスキップしました:', e);
+            }
+        }
+
+        // =============================
+        // お正月らしい和風BGM（Tone.js・お琴風の「さくら／春の海」調ペンタトニック）
+        // =============================
+        let isBgmPlaying = true; // デフォルトON
+        let bgmInterval = null;
+        let bgmStep = 0;
+
+        // 都節音階（D, Eb, G, A, Bb, D5...）を使ったお正月らしいループフレーズ
+        const bgmMelody = [
+            { note: 'A4', dur: '4n' }, { note: 'A4', dur: '4n' }, { note: 'Bb4', dur: '2n' },
+            { note: 'A4', dur: '4n' }, { note: 'A4', dur: '4n' }, { note: 'Bb4', dur: '2n' },
+            { note: 'A4', dur: '4n' }, { note: 'Bb4', dur: '4n' }, { note: 'D5', dur: '4n' }, { note: 'Bb4', dur: '4n' },
+            { note: 'A4', dur: '4n' }, { note: 'Bb4', dur: '8n' }, { note: 'A4', dur: '8n' }, { note: 'G4', dur: '2n' },
+            { note: 'E4', dur: '4n' }, { note: 'G4', dur: '4n' }, { note: 'A4', dur: '4n' }, { note: 'G4', dur: '4n' },
+            { note: 'E4', dur: '2n' }, { note: 'D4', dur: '2n' }
+        ];
+
+        function unlockBGMonFirstTouch() {
+            if (isBgmPlaying && !bgmInterval) {
+                startBGM(false);
+            }
+        }
+
+        function startBGM(isAuto) {
+            const btn = document.getElementById('bgm-toggle-btn');
+            const icon = document.getElementById('bgm-icon');
+            const text = document.getElementById('bgm-text');
+
+            if (icon) icon.textContent = '🎵';
+            if (text) text.textContent = 'BGM ON';
+            if (btn) btn.classList.add('bg-amber-200', 'border-amber-600');
+
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
+                }
+                if (bgmInterval) return;
+
+                // はっきり明るく聞こえるお琴風の和風シンセ音色
+                const kotoSynth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: {
+                        attack: 0.01,
+                        decay: 0.25,
+                        sustain: 0.1,
+                        release: 0.6
+                    }
+                }).toDestination();
+                kotoSynth.volume.value = -4;
+
+                const playNote = () => {
+                    if (!isBgmPlaying) return;
+                    if (Tone.context.state !== 'running') return;
+                    const item = bgmMelody[bgmStep % bgmMelody.length];
+                    kotoSynth.triggerAttackRelease(item.note, item.dur);
+                    bgmStep++;
+                };
+
+                playNote();
+                bgmInterval = setInterval(playNote, 480);
+            } catch (e) {
+                console.warn('BGMの再生をスキップしました:', e);
+            }
+        }
+
+        function toggleBGM() {
+            const btn = document.getElementById('bgm-toggle-btn');
+            const icon = document.getElementById('bgm-icon');
+            const text = document.getElementById('bgm-text');
+
+            if (isBgmPlaying) {
+                isBgmPlaying = false;
+                if (bgmInterval) clearInterval(bgmInterval);
+                bgmInterval = null;
+                icon.textContent = '🔇';
+                text.textContent = 'BGM OFF';
+                btn.classList.remove('bg-amber-200', 'border-amber-600');
+                return;
+            }
+
+            isBgmPlaying = true;
+            startBGM(false);
+        }
+
+        // 説明書モーダルの開閉
+        function openManual() {
+            const modal = document.getElementById('manual-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeManual() {
+            const modal = document.getElementById('manual-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // =============================
+        // おみくじ機能（大吉80% / 中吉10% / 吉5% / 凶5% ＋ 14項目）
+        // =============================
+        const omikujiItemPool = {
+            '大吉': {
+                '願望': ['思い通りに叶う。迷わず進め！', '想像以上の成果で叶うでしょう。'],
+                '恋愛': ['最高の出会い・進展が期待できます！', '思いが通じ合い幸せな時間に。'],
+                '待ち人': ['嬉しい知らせを持って現れる！', 'まもなく来ます。笑顔で迎えよう。'],
+                '失せ物': ['意外な場所からすぐに見つかります。', '近くにあります。落ち着いて探して。'],
+                '縁談': ['良縁に恵まれます。積極的に行動を！', '周囲の祝福を受け順調に進みます。'],
+                '旅行': ['どこへ行っても吉！良い思い出に。', '思いがけない幸運に恵まれる旅。'],
+                '商売': ['大繁盛の兆し！信頼を大切に。', '利益が大きく上がる好機です。'],
+                '相場': ['今が買い時。焦らなければ吉。', '安定した上昇運。欲張らなければ◎。'],
+                '学問': ['努力が実を結び、目標達成！', '集中力が高まり飛躍の年に。'],
+                '健康': ['心身ともに絶好調！元気いっぱい。', '快調です。適度な運動でさらに◎。'],
+                '争い事': ['穏やかに解決し、良い結果に。', '誠意を尽くせば必ず理解されます。'],
+                '転居': ['良い運気を呼ぶ素晴らしい移転に。', '南か東の方角が特に吉です。'],
+                '出産': ['安産で母子ともに健やかです。', '安心してお過ごしください。'],
+                '方位': ['どの方角も吉。特に東と南が◎。', '朝の光が差し込む方角にツキあり。']
+            },
+            '中吉': {
+                '願望': ['焦らず続ければ叶います。', '周囲の助けを得て少しずつ前進。'],
+                '恋愛': ['誠実な態度が良いご縁を引き寄せます。', 'ゆっくり信頼関係を育てると吉。'],
+                '待ち人': ['少し遅れますが、必ず来ます。', '連絡を待つ間に自分磨きを。'],
+                '失せ物': ['時間が経つとひょっこり出てきます。', '低い場所を探してみましょう。'],
+                '縁談': ['慌てずに見極めれば良縁に。', '知人の紹介に良い縁があります。'],
+                '旅行': ['計画をしっかり立てれば楽しい旅に。', '近場の温泉や神社巡りが吉。'],
+                '商売': ['堅実に進めば安定した利益に。', '丁寧な対応が次のチャンスに。'],
+                '相場': ['急な変動に注意。様子見が安全。', '無理をせず小幅な利益で満足を。'],
+                '学問': ['コツコツ続けることで力がつきます。', '基礎を見直すと成績アップ。'],
+                '健康': ['おおむね良好。睡眠を大切に。', '無理をしなければ元気に過ごせます。'],
+                '争い事': ['譲り合う心で丸く収まります。', '冷静な話し合いを心がけて。'],
+                '転居': ['急がず春以降に検討すると吉。', '光当たりの良い部屋がおすすめ。'],
+                '出産': ['無理をせず穏やかに過ごせば安産。', '周りのサポートを頼りましょう。'],
+                '方位': ['西と北が落ち着いた良運です。', '身近な氏神様の方面が吉。']
+            },
+            '吉': {
+                '願望': ['今は準備の時。地道に努力を。', '小さな一歩が大きな実りに。'],
+                '恋愛': ['焦りは禁物。自然体で接して。', '感謝の言葉を伝えると関係良好。'],
+                '待ち人': ['来にくい時。気長に待ちましょう。', '思いがけない人から便りあり。'],
+                '失せ物': ['忘れかけた頃に見つかります。', '整理整頓をすると発見しやすい。'],
+                '縁談': ['今は慌てずタイミングを待って。', '友人関係から発展する可能性あり。'],
+                '旅行': ['無理のない日程ならリフレッシュに。', '忘れ物がないよう事前確認を。'],
+                '商売': ['現状維持で信頼を積み重ねて。', '新しい投資は慎重に検討を。'],
+                '相場': ['静観が吉。焦って動かないこと。', '手堅い選択を心がけましょう。'],
+                '学問': ['基本に立ち返れば道が開けます。', '環境を変えて気分転換すると◎。'],
+                '健康': ['冷えと寝不足に気をつけて。', '温かい食事と休息を優先に。'],
+                '争い事': ['深追いせず一歩引くのが賢明。', '感情的にならず距離を置いて。'],
+                '転居': ['急ぐ必要なし。よく下見を。', '今の場所を整えるだけでも運気上昇。'],
+                '出産': ['体調管理を大切に。安心を心がけて。', 'ゆっくり休む時間を作りましょう。'],
+                '方位': ['自宅の近くや北東に安心感あり。', '散歩道に小さな幸せが見つかります。']
+            },
+            '凶': {
+                '願望': ['今は控えめに。機が熟すのを待って。', '焦らず足元を固める時期です。'],
+                '恋愛': ['すれ違いに注意。思いやりを大切に。', '言葉選びを丁寧にして誤解を防いで。'],
+                '待ち人': ['今は現れにくい時。焦らず過ごして。', '自分自身の時間を充実させましょう。'],
+                '失せ物': ['見つかりにくいので代替品の検討も。', '鞄の中や引き出しをもう一度確認。'],
+                '縁談': ['焦って決めず、よく相談しましょう。', '今は見送るのが安心かもしれません。'],
+                '旅行': ['体調や交通の遅れに注意。余裕を持って。', '予定を詰め込みすぎないのが吉。'],
+                '商売': ['出費を抑えて堅実に守りましょう。', '大きな契約は一度見直しを。'],
+                '相場': ['手を出さず静観するのが安全です。', 'リスクを避けて資金を守りましょう。'],
+                '学問': ['集中が途切れやすい時。休憩を挟んで。', '焦らず基礎からやり直せば大丈夫。'],
+                '健康': ['無理は禁物。早めに休養をとりましょう。', '手洗い・うがい・保温を徹底して。'],
+                '争い事': ['言い争いは避けて穏便に済ませて。', '一呼吸置いて冷静に対応すれば安心。'],
+                '転居': ['可能であれば時期をずらすのが無難。', '急がずじっくり条件を見比べて。'],
+                '出産': ['とにかく無理をせず体を冷やさないで。', '家族や周囲にしっかり頼りましょう。'],
+                '方位': ['遠出は控え、身近で穏やかに過ごして。', 'お家の掃除で厄落としをすると吉。']
+            }
+        };
+
+        const omikujiItemOrder = [
+            '願望', '恋愛', '待ち人', '失せ物', '縁談', '旅行', '商売',
+            '相場', '学問', '健康', '争い事', '転居', '出産', '方位'
+        ];
+
+        function drawOmikuji() {
+            const r = Math.random();
+            let result = '大吉';
+            let comment = '2027年は最高の1年になります！何をやっても絶好調！';
+            let badgeText = '🎊 2027年 超ラッキー！ 🎊';
+            let resultClass = 'text-transparent bg-clip-text bg-gradient-to-b from-red-600 via-orange-500 to-yellow-500 drop-shadow-md';
+
+            const modal = document.getElementById('omikuji-modal');
+            const card = document.getElementById('omikuji-card');
+            const sunburst = document.getElementById('omikuji-sunburst');
+            const badgeEl = document.getElementById('omikuji-badge');
+            const resultEl = document.getElementById('omikuji-result');
+            const commentEl = document.getElementById('omikuji-comment');
+            const detailsEl = document.getElementById('omikuji-details');
+
+            if (r < 0.80) {
+                result = '大吉';
+                comment = '最高の幸運が舞い込む1年！笑顔と好奇心で突き進みましょう✨';
+                card.className = 'relative w-full max-w-sm max-h-[85vh] flex flex-col bg-gradient-to-b from-yellow-50 via-amber-50 to-orange-50 rounded-3xl p-5 text-center shadow-[0_0_50px_rgba(251,191,36,0.9)] border-4 border-yellow-400 overflow-hidden animate-pop-in';
+                sunburst.classList.remove('hidden');
+                badgeEl.className = 'inline-block bg-red-600 text-white font-bold text-xs px-3 py-1 rounded-full mb-1 shadow';
+                playSound('daikichi');
+                launchConfetti(90);
+            } else if (r < 0.90) {
+                result = '中吉';
+                comment = 'とても良い運気！焦らずコツコツ進めば大きな実りがあります。';
+                badgeText = '2027年 運勢';
+                resultClass = 'text-orange-600';
+                card.className = 'relative w-full max-w-sm max-h-[85vh] flex flex-col bg-white rounded-3xl p-5 text-center shadow-2xl border-4 border-orange-400 overflow-hidden animate-pop-in';
+                sunburst.classList.add('hidden');
+                badgeEl.className = 'inline-block bg-orange-100 text-orange-700 font-bold text-xs px-3 py-1 rounded-full mb-1';
+                playSound('normal');
+            } else if (r < 0.95) {
+                result = '吉';
+                comment = '穏やかで安心できる1年。身近な幸せを大切にしましょう。';
+                badgeText = '2027年 運勢';
+                resultClass = 'text-emerald-600';
+                card.className = 'relative w-full max-w-sm max-h-[85vh] flex flex-col bg-white rounded-3xl p-5 text-center shadow-2xl border-4 border-emerald-400 overflow-hidden animate-pop-in';
+                sunburst.classList.add('hidden');
+                badgeEl.className = 'inline-block bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1 rounded-full mb-1';
+                playSound('normal');
+            } else {
+                result = '凶';
+                comment = '無理をせず体を大切にする年に。お守りを持ち、焦らず過ごせば運気上昇！';
+                badgeText = '2027年 運勢（ここから上がる！）';
+                resultClass = 'text-slate-600';
+                card.className = 'relative w-full max-w-sm max-h-[85vh] flex flex-col bg-slate-100 rounded-3xl p-5 text-center shadow-2xl border-4 border-slate-400 overflow-hidden animate-pop-in';
+                sunburst.classList.add('hidden');
+                badgeEl.className = 'inline-block bg-slate-200 text-slate-700 font-bold text-xs px-3 py-1 rounded-full mb-1';
+                playSound('kyou');
+            }
+
+            badgeEl.textContent = badgeText;
+            resultEl.textContent = result;
+            resultEl.className = `text-5xl font-black my-1 tracking-widest ${resultClass}`;
+            commentEl.textContent = comment;
+
+            // 全14項目をランダムに生成
+            const pool = omikujiItemPool[result];
+            detailsEl.innerHTML = omikujiItemOrder.map(key => {
+                const options = pool[key];
+                const text = options[Math.floor(Math.random() * options.length)];
+                return `
+                    <div class="flex items-start gap-2 border-b border-amber-100 pb-1.5 last:border-b-0">
+                        <span class="flex-shrink-0 inline-block min-w-[54px] bg-amber-100 text-amber-900 font-black text-xs text-center px-1.5 py-0.5 rounded-md">${key}</span>
+                        <span class="text-xs font-bold text-gray-700 leading-snug pt-0.5">${text}</span>
+                    </div>
+                `;
+            }).join('');
+            detailsEl.scrollTop = 0;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeOmikuji() {
+            const modal = document.getElementById('omikuji-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 紙吹雪エフェクト
+        function launchConfetti(count) {
+            const colors = ['#f43f5e', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa', '#f97316'];
+            for (let i = 0; i < count; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.width = (Math.random() * 8 + 6) + 'px';
+                conf.style.height = (Math.random() * 8 + 6) + 'px';
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                conf.style.animationDuration = (Math.random() * 2 + 1.8) + 's';
+                conf.style.animationDelay = (Math.random() * 0.6) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4500);
+            }
+        }
+
+        // =============================
+        // お正月スゴロクゲーム
+        // =============================
+        // お正月スゴロクゲーム（添付画像「おせちすごろく」再現）
+        // =============================
+        const osetiBoard = [
+            { title: '割りばし\nスタート!', icon: '🥢', desc: 'ヒノキの香りがする割りばしを用意してスタート！', x: 83.3, y: 13, w: 68, h: 64, bg: '#fff9c4', skip: false },
+            { title: 'キャビア\nひとつぶ', icon: '⚫', desc: 'キャビアをひと粒いただきました！', x: 83.3, y: 29, w: 54, h: 48, bg: '#ffffff', skip: false },
+            { title: 'いくら\n3つぶ', icon: '🔴', desc: 'プチプチのいくらを3粒！', x: 83.3, y: 45, w: 54, h: 48, bg: '#ffffff', skip: false },
+            { title: 'フォアグラ', icon: '🍖', desc: 'とろけるフォアグラ！', x: 83.3, y: 61, w: 56, h: 48, bg: '#ffffff', skip: false },
+            { title: 'テリーヌ', icon: '🍰', desc: '彩りきれいなテリーヌ！', x: 83.3, y: 85, w: 62, h: 56, bg: '#fef08a', skip: false },
+            { title: 'キャビア\nひとつぶ', icon: '⚫', desc: 'またまたキャビアをひと粒！', x: 63.8, y: 85, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: 'トリュフ\nひと切れ', icon: '🍄', desc: '香り高いトリュフをひと切れ！', x: 45.8, y: 85, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: 'あわび', icon: '🐚', desc: '柔らかくて豪華なあわび！', x: 17.2, y: 85, w: 62, h: 56, bg: '#fef08a', skip: false },
+            { title: 'シャンパン\n1回やすみ', icon: '🥂', desc: 'シャンパンでのどを潤す…（1回やすみ気分！）', x: 17.2, y: 61, w: 62, h: 58, bg: '#fff8e1', skip: true },
+            { title: 'キャビア\nひとつぶ', icon: '⚫', desc: 'キャビアをひと粒！', x: 17.2, y: 39, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: 'フカヒレ', icon: '🥟', desc: '豪華フカヒレの姿煮！', x: 17.2, y: 17.5, w: 62, h: 54, bg: '#fef08a', skip: false },
+            { title: 'トリュフ\nひと切れ', icon: '🍄', desc: 'トリュフをひと切れ！', x: 38.8, y: 17.5, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: '伊勢えび', icon: '🦞', desc: 'ぷりっぷりの伊勢えび！縁起がいい！', x: 60.5, y: 17.5, w: 60, h: 54, bg: '#fef08a', skip: false },
+            { title: 'キャビア\nふたつぶ', icon: '⚫⚫', desc: '贅沢にキャビアを2粒！', x: 60.5, y: 40, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: '金箔日本酒\n1回やすみ', icon: '🍶', desc: '金箔入り日本酒でのどを潤す…（ゴール目前！）', x: 60.5, y: 61, w: 62, h: 56, bg: '#fff8e1', skip: true },
+            { title: 'いくら\n2つぶ', icon: '🔴', desc: 'いくらを2粒！', x: 45.8, y: 70, w: 48, h: 44, bg: '#ffffff', skip: false },
+            { title: 'フォアグラ', icon: '🍖', desc: '最後のフォアグラ！', x: 31.9, y: 62.5, w: 52, h: 46, bg: '#ffffff', skip: false },
+            { title: 'ゴール！\nお茶漬け', icon: '🍵', desc: 'シメはお茶漬け キャビア添え！ゴール！', x: 37.5, y: 41.2, w: 88, h: 66, bg: '#fef08a', skip: false }
+        ];
+
+        let playerPos = 0;
+        let isRolling = false;
+        let collectedIngredients = [];
+
+        function openSugoroku() {
+            document.getElementById('card-view').classList.add('hidden');
+            document.getElementById('sugoroku-view').classList.remove('hidden');
+            document.getElementById('sugoroku-view').classList.add('flex');
+            renderBoard();
+            setDiceFace(1);
+        }
+
+        // サイコロの目（1〜6）をSVGイラストで描画
+        function setDiceFace(num) {
+            const diceEl = document.getElementById('dice-display');
+            if (!diceEl) return;
+            const pipCoords = {
+                1: [[50, 50, '#dc2626', 11]],
+                2: [[28, 28, '#1f2937', 8], [72, 72, '#1f2937', 8]],
+                3: [[28, 28, '#1f2937', 8], [50, 50, '#1f2937', 8], [72, 72, '#1f2937', 8]],
+                4: [[28, 28, '#1f2937', 8], [72, 28, '#1f2937', 8], [28, 72, '#1f2937', 8], [72, 72, '#1f2937', 8]],
+                5: [[28, 28, '#1f2937', 8], [72, 28, '#1f2937', 8], [50, 50, '#1f2937', 8], [28, 72, '#1f2937', 8], [72, 72, '#1f2937', 8]],
+                6: [[28, 24, '#1f2937', 7.5], [72, 24, '#1f2937', 7.5], [28, 50, '#1f2937', 7.5], [72, 50, '#1f2937', 7.5], [28, 76, '#1f2937', 7.5], [72, 76, '#1f2937', 7.5]]
+            };
+            const pips = (pipCoords[num] || pipCoords[1])
+                .map(([cx, cy, color, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" />`)
+                .join('');
+            diceEl.innerHTML = `
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect x="4" y="4" width="92" height="92" rx="18" fill="#ffffff" stroke="#d1d5db" stroke-width="4" />
+                    ${pips}
+                </svg>
+            `;
+        }
+
+        function closeSugoroku() {
+            document.getElementById('sugoroku-view').classList.add('hidden');
+            document.getElementById('sugoroku-view').classList.remove('flex');
+            document.getElementById('card-view').classList.remove('hidden');
+        }
+
+        function renderBoard() {
+            const nodesEl = document.getElementById('sugoroku-nodes');
+            nodesEl.innerHTML = '';
+
+            osetiBoard.forEach((cell, index) => {
+                const isPlayer = index === playerPos;
+                const isGoal = index === osetiBoard.length - 1;
+
+                const div = document.createElement('div');
+                div.style.left = cell.x + '%';
+                div.style.top = cell.y + '%';
+                div.style.width = cell.w + 'px';
+                div.style.height = cell.h + 'px';
+                div.style.transform = 'translate(-50%, -50%)';
+                div.style.backgroundColor = isPlayer ? '#fee2e2' : cell.bg;
+
+                div.className = `absolute rounded-full border-2 flex flex-col items-center justify-center text-center p-0.5 transition-all duration-300 shadow-sm ${
+                    isPlayer
+                        ? 'border-red-600 ring-4 ring-red-300 z-20 scale-110'
+                        : isGoal
+                            ? 'border-[#b45309] border-4 z-10'
+                            : 'border-[#8b6a38]'
+                }`;
+
+                div.innerHTML = `
+                    <span class="text-sm leading-none mb-0.5">${cell.icon}</span>
+                    <span class="text-[8.5px] font-black text-[#4a3518] leading-[1.05] whitespace-pre-line">${cell.title}</span>
+                    ${isPlayer ? `<span class="absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow border border-white animate-bounce">👤</span>` : ''}
+                `;
+                nodesEl.appendChild(div);
+            });
+        }
+
+        function rollDice() {
+            if (isRolling || playerPos >= osetiBoard.length - 1) return;
+            isRolling = true;
+
+            const diceEl = document.getElementById('dice-display');
+            const rollBtn = document.getElementById('roll-btn');
+            rollBtn.disabled = true;
+            setRollBtnPressed(false);
+            rollBtn.blur();
+
+            diceEl.classList.add('dice-rolling');
+            playSound('dice');
+
+            let ticks = 0;
+            const interval = setInterval(() => {
+                setDiceFace(Math.floor(Math.random() * 6) + 1);
+                ticks++;
+                if (ticks > 9) {
+                    clearInterval(interval);
+                    diceEl.classList.remove('dice-rolling');
+
+                    // 1〜4の目でテンポよく進めるサイコロ
+                    const roll = Math.floor(Math.random() * 4) + 1;
+                    setDiceFace(roll);
+                    movePlayer(roll);
+                }
+            }, 60);
+        }
+
+        // ボタンを押している瞬間だけオレンジ色にし、離すと確実に赤色に戻す
+        function setRollBtnPressed(isPressed) {
+            const rollBtn = document.getElementById('roll-btn');
+            if (!rollBtn) return;
+            if (isPressed) {
+                rollBtn.style.background = 'linear-gradient(to bottom, #fbbf24, #f97316)';
+            } else {
+                rollBtn.style.background = 'linear-gradient(to bottom, #ef4444, #dc2626)';
+            }
+        }
+
+        // 1マスずつピョンピョン進むアニメーション
+        function movePlayer(steps) {
+            const msgEl = document.getElementById('sugoroku-message');
+            const targetPos = Math.min(playerPos + steps, osetiBoard.length - 1);
+            msgEl.innerHTML = `<p class="text-xs sm:text-sm font-bold text-gray-800"><span class="text-red-600 font-black">${steps}</span>が出た！進んでいます…</p>`;
+
+            const stepInterval = setInterval(() => {
+                if (playerPos < targetPos) {
+                    playerPos++;
+                    renderBoard();
+                    playSound('dice');
+                } else {
+                    clearInterval(stepInterval);
+                    const currentCell = osetiBoard[playerPos];
+                    const cleanTitle = currentCell.title.replace('\n', ' ');
+
+                    // スタートとゴール以外のマスで食材・ドリンクをゲット！
+                    if (playerPos > 0 && playerPos < osetiBoard.length - 1) {
+                        collectedIngredients.push({
+                            icon: currentCell.icon,
+                            name: cleanTitle.replace('1回やすみ', '').trim()
+                        });
+                        msgEl.innerHTML = `<p class="text-xs sm:text-sm font-bold text-gray-800"><span class="text-red-600 font-black">${steps}</span>が出た！「${cleanTitle}」をゲット！<br>${currentCell.desc}</p>`;
+                    } else {
+                        msgEl.innerHTML = `<p class="text-xs sm:text-sm font-bold text-gray-800"><span class="text-red-600 font-black">${steps}</span>が出た！「${cleanTitle}」<br>${currentCell.desc}</p>`;
+                    }
+
+                    checkGoal();
+                }
+            }, 320);
+        }
+
+        function checkGoal() {
+            const rollBtn = document.getElementById('roll-btn');
+            const resetBtn = document.getElementById('reset-btn');
+
+            if (playerPos >= osetiBoard.length - 1) {
+                playSound('daikichi');
+                launchConfetti(80);
+                rollBtn.classList.add('hidden');
+                resetBtn.classList.remove('hidden');
+
+                // 集めた食材を表示して特製料理を完成させる
+                const listEl = document.getElementById('collected-list');
+                const dishTitleEl = document.getElementById('dish-title');
+                const dishCommentEl = document.getElementById('dish-comment');
+
+                listEl.innerHTML = '';
+                // ゴールのお茶漬けを基本食材として追加
+                const allItems = [...collectedIngredients, { icon: '🍵', name: 'シメのお茶漬け' }];
+
+                allItems.forEach(item => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1 bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm';
+                    chip.textContent = `${item.icon} ${item.name}`;
+                    listEl.appendChild(chip);
+                });
+
+                const count = collectedIngredients.length;
+                if (count >= 5) {
+                    dishTitleEl.textContent = '✨ 完成！超贅沢・満漢全席お茶漬け ✨';
+                    dishCommentEl.textContent = `${count}種類の豪華食材をすべてトッピング！2027年最高の贅沢な一椀ができました！`;
+                } else if (count >= 2) {
+                    dishTitleEl.textContent = '🎉 完成！特製・豪華おせちお茶漬け 🎉';
+                    dishCommentEl.textContent = `${count}種類の豪華食材を贅沢にのせた、縁起物のお茶漬けが完成しました！`;
+                } else {
+                    dishTitleEl.textContent = '🍵 完成！シンプル極上お茶漬け 🍵';
+                    dishCommentEl.textContent = '素材の味を引き立てた通な一椀！今年も素晴らしい1年になりますように✨';
+                }
+
+                // 少し待ってから派手なゴールモーダルを表示
+                setTimeout(() => {
+                    const modal = document.getElementById('goal-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }, 400);
+            }
+            isRolling = false;
+            rollBtn.disabled = false;
+            setRollBtnPressed(false);
+            rollBtn.blur();
+        }
+
+        function closeGoalModal(playAgain) {
+            const modal = document.getElementById('goal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (playAgain) {
+                resetSugoroku();
+            } else {
+                resetSugoroku();
+                closeSugoroku();
+            }
+        }
+
+        function resetSugoroku() {
+            playerPos = 0;
+            collectedIngredients = [];
+            renderBoard();
+            setDiceFace(1);
+            document.getElementById('sugoroku-message').innerHTML = `<p class="text-xs sm:text-sm font-bold text-gray-800">サイコロを振って「お茶漬けゴール！」を目指そう！</p>`;
+            document.getElementById('roll-btn').classList.remove('hidden');
+            document.getElementById('reset-btn').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
